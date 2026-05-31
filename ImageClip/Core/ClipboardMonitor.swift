@@ -19,9 +19,12 @@ final class ClipboardMonitor {
     }
 
     func start() {
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+        guard timer == nil else { return }
+        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.poll() }
         }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
     }
 
     func stop() {
@@ -55,7 +58,7 @@ final class ClipboardMonitor {
                              fileSize: tiffData.count, sourceApp: sourceApp)
         }
 
-        if let pngData = pb.data(forType: NSPasteboard.PasteboardType("public.png")) {
+        if let pngData = pb.data(forType: .png) {
             let ts = Int(Date().timeIntervalSince1970)
             return buildItem(contentType: .image, rawData: pngData,
                              previewText: nil, filename: "screenshot-\(ts).png",
