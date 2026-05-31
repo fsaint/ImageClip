@@ -1,0 +1,56 @@
+name: ImageClip
+options:
+  bundleIdPrefix: com.imageclip
+  deploymentTarget:
+    macOS: "13.0"
+  xcodeVersion: "15"
+  createIntermediateGroups: true
+
+targets:
+  ImageClip:
+    type: application
+    platform: macOS
+    sources:
+      - ImageClip
+    info:
+      path: ImageClip/Info.plist
+      properties:
+        LSUIElement: YES
+        CFBundleName: ImageClip
+        CFBundleDisplayName: ImageClip
+        NSHumanReadableCopyright: ""
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.imageclip.app
+        SWIFT_VERSION: "5.9"
+        MACOSX_DEPLOYMENT_TARGET: "13.0"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: YES
+    dependencies:
+      - package: GRDB
+        product: GRDB
+      - package: Sparkle
+        product: Sparkle
+
+  ImageClipTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - ImageClipTests
+    settings:
+      base:
+        SWIFT_VERSION: "5.9"
+        MACOSX_DEPLOYMENT_TARGET: "13.0"
+    dependencies:
+      - target: ImageClip
+      - package: GRDB
+        product: GRDB
+
+packages:
+  GRDB:
+    url: https://github.com/groue/GRDB.swift
+    from: "6.27.0"
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.6.0"
