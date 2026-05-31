@@ -1,5 +1,6 @@
 // ImageClip/UI/ClipboardHistoryView.swift
 import SwiftUI
+import AppKit
 
 struct ClipboardHistoryView: View {
     @StateObject private var vm: ClipboardHistoryViewModel
@@ -21,15 +22,28 @@ struct ClipboardHistoryView: View {
         }
         .frame(width: 600, height: 400)
         .background(.regularMaterial)
-        .onKeyPress(.escape) { onDismiss(); return .handled }
-        .onKeyPress(.upArrow) { vm.selectPrevious(); return .handled }
-        .onKeyPress(.downArrow) { vm.selectNext(); return .handled }
-        .onKeyPress(.return) {
-            vm.pasteSelected()
-            onDismiss()
-            return .handled
+        .onAppear {
+            vm.reload()
+            NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak vm] event in
+                guard let vm else { return event }
+                switch event.keyCode {
+                case 53: // Esc
+                    DispatchQueue.main.async { onDismiss() }
+                    return nil
+                case 126: // Up arrow
+                    DispatchQueue.main.async { vm.selectPrevious() }
+                    return nil
+                case 125: // Down arrow
+                    DispatchQueue.main.async { vm.selectNext() }
+                    return nil
+                case 36: // Return
+                    DispatchQueue.main.async { vm.pasteSelected(); onDismiss() }
+                    return nil
+                default:
+                    return event
+                }
+            }
         }
-        .onAppear { vm.reload() }
     }
 
     private var searchBar: some View {
@@ -40,7 +54,7 @@ struct ClipboardHistoryView: View {
             TextField("Search clipboard…", text: $vm.searchQuery)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
-                .onChange(of: vm.searchQuery) { _, _ in vm.applySearch() }
+                .onChange(of: vm.searchQuery) { _ in vm.applySearch() }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
