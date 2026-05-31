@@ -2,8 +2,17 @@
 import Foundation
 import GRDB
 
-enum ContentType: String, Codable {
+enum ContentType: String, Codable, Equatable {
     case text, image, file, url
+}
+
+extension ContentType: DatabaseValueConvertible {
+    var databaseValue: DatabaseValue { rawValue.databaseValue }
+
+    static func fromDatabaseValue(_ dbValue: DatabaseValue) -> ContentType? {
+        guard let raw = String.fromDatabaseValue(dbValue) else { return nil }
+        return ContentType(rawValue: raw)
+    }
 }
 
 struct ClipboardItem: Codable, Identifiable {
@@ -38,5 +47,5 @@ struct ClipboardItem: Codable, Identifiable {
 }
 
 extension ClipboardItem: FetchableRecord, PersistableRecord {
-    static var databaseTableName: String { "clipboardItem" }
+    static var databaseTableName: String { "clipboard_item" }
 }

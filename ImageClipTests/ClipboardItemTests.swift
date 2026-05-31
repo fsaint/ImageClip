@@ -19,6 +19,9 @@ final class ClipboardItemTests: XCTestCase {
         XCTAssertEqual(decoded.contentType, original.contentType)
         XCTAssertEqual(decoded.rawData, original.rawData)
         XCTAssertEqual(decoded.filename, original.filename)
+        XCTAssertEqual(decoded.timestamp.timeIntervalSince1970,
+                       original.timestamp.timeIntervalSince1970,
+                       accuracy: 0.001)
     }
 
     func testAllContentTypes() {
@@ -39,5 +42,31 @@ final class ClipboardItemTests: XCTestCase {
     func testPreviewTextIsNil_byDefault() {
         let item = ClipboardItem(contentType: .image, rawData: Data([0x00]))
         XCTAssertNil(item.previewText)
+    }
+
+    func testGRDBRoundTrip() throws {
+        let db = try DatabaseQueue()
+        try db.write { db in
+            try db.execute(sql: """
+                CREATE TABLE clipboard_item (
+                    id TEXT PRIMARY KEY,
+                    timestamp REAL,
+                    contentType TEXT,
+                    rawData BLOB,
+                    previewText TEXT,
+                    filename TEXT,
+                    fileSize INTEGER,
+                    sourceApp TEXT
+                )
+            """)
+            let item = ClipboardItem(contentType: .image, rawData: Data([0x89, 0x50, 0x4E, 0x47]),
+                                      filename: "shot.png")
+            try item.insert(db)
+            let fetched = try ClipboardItem.fetchOne(db, key: item.id)
+            XCTAssertNotNil(fetched)
+            XCTAssertEqual(fetched?.contentType, .image)
+            XCTAssertEqual(fetched?.filename, "shot.png")
+            XCTAssertEqual(fetched?.rawData, item.rawData)
+        }
     }
 }
