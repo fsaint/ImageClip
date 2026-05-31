@@ -1,17 +1,19 @@
 // ImageClip/Core/PasswordGuard.swift
 import Foundation
 
+// File-level constant has no actor isolation — safe to read from any context.
+private let passwordManagerBundleIDs: Set<String> = [
+    "com.agilebits.onepassword-osx",
+    "com.agilebits.onepassword7",
+    "com.bitwarden.desktop",
+    "com.apple.keychainaccess",
+    "com.dashlane.dashlane",
+    "com.lastpass.lastpass-mac",
+    "com.1password.1password"
+]
+
 @MainActor
 final class PasswordGuard {
-    private static let knownBundleIDs: Set<String> = [
-        "com.agilebits.onepassword-osx",
-        "com.agilebits.onepassword7",
-        "com.bitwarden.desktop",
-        "com.apple.keychainaccess",
-        "com.dashlane.dashlane",
-        "com.lastpass.lastpass-mac",
-        "com.1password.1password"
-    ]
 
     private var ephemeralItems: [ClipboardItem] = []
     private var expiryTimer: Timer?
@@ -24,7 +26,7 @@ final class PasswordGuard {
 
     nonisolated func isPasswordManager(bundleID: String?) -> Bool {
         guard let bundleID else { return false }
-        return PasswordGuard.knownBundleIDs.contains(bundleID)
+        return passwordManagerBundleIDs.contains(bundleID)
     }
 
     func addEphemeral(_ item: ClipboardItem) {
