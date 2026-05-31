@@ -2,6 +2,7 @@
 import AppKit
 
 let app = NSApplication.shared
-let delegate = AppDelegate()
+// main.swift always executes on the main thread — safe to assume main actor isolation
+let delegate = MainActor.assumeIsolated { AppDelegate() }
 app.delegate = delegate
 app.run()
