@@ -8,7 +8,7 @@ struct OnboardingView: View {
     var onComplete: () -> Void
 
     @State private var pulsing = false
-    @State private var accessibilityGranted = false
+    @State private var accessibilityGranted = AXIsProcessTrusted()
 
     var body: some View {
         ZStack {
@@ -75,11 +75,30 @@ struct OnboardingView: View {
                 .font(.system(size: 13))
                 .foregroundColor(.white.opacity(0.75))
                 .multilineTextAlignment(.center)
+
+            HStack(spacing: 6) {
+                Image(systemName: accessibilityGranted ? "checkmark.circle.fill" : "exclamationmark.circle")
+                    .foregroundColor(accessibilityGranted ? .green : .yellow)
+                Text(accessibilityGranted
+                     ? "Permission detected"
+                     : "Not detected yet — if it's already on in Settings, toggle ImageClip off then back on")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.75))
+                    .multilineTextAlignment(.center)
+            }
+
             Button("Open Accessibility Settings") {
                 let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
                 NSWorkspace.shared.open(url)
             }
             .buttonStyle(OnboardingButtonStyle(style: .secondary))
+
+            Button("Recheck Now") {
+                accessibilityGranted = AXIsProcessTrusted()
+            }
+            .buttonStyle(.link)
+            .foregroundColor(.white.opacity(0.6))
+            .font(.system(size: 11))
 
             Button("Continue →") { manager.advance() }
                 .buttonStyle(OnboardingButtonStyle())
@@ -167,6 +186,7 @@ struct OnboardingView: View {
     }
 
     private func startAccessibilityCheck() {
+        print("[ImageClip] AXIsProcessTrusted at onboarding entry: \(AXIsProcessTrusted())")
         Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { timer in
             let trusted = AXIsProcessTrusted()
             if trusted {

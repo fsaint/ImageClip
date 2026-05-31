@@ -161,8 +161,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, ClipboardMonitorDelegate {
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
+        window.isReleasedWhenClosed = false
+        window.hidesOnDeactivate = false
+        // Float above all apps so it stays visible while user visits System Settings
+        window.level = .floating
         window.center()
         window.contentView = NSHostingView(rootView: view)
+        // LSUIElement apps don't activate automatically — must do it explicitly
+        NSApp.activate(ignoringOtherApps: true)
+        window.orderFrontRegardless()
         window.makeKeyAndOrderFront(nil)
         onboardingWindow = window
         hotKeyManager.register()
