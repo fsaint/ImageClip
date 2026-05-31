@@ -2,6 +2,7 @@
 import XCTest
 @testable import ImageClip
 
+@MainActor
 final class PasswordGuardTests: XCTestCase {
 
     func makeGuard() -> PasswordGuard { PasswordGuard() }
@@ -19,6 +20,7 @@ final class PasswordGuardTests: XCTestCase {
         XCTAssertTrue(guard_.isPasswordManager(bundleID: "com.dashlane.dashlane"))
         XCTAssertTrue(guard_.isPasswordManager(bundleID: "com.lastpass.lastpass-mac"))
         XCTAssertTrue(guard_.isPasswordManager(bundleID: "com.1password.1password"))
+        XCTAssertTrue(guard_.isPasswordManager(bundleID: "com.agilebits.onepassword7"))
     }
 
     func testNormalAppIsNotDetected() {

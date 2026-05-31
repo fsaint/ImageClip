@@ -1,8 +1,9 @@
 // ImageClip/Core/PasswordGuard.swift
 import Foundation
 
+@MainActor
 final class PasswordGuard {
-    static let knownBundleIDs: Set<String> = [
+    private static let knownBundleIDs: Set<String> = [
         "com.agilebits.onepassword-osx",
         "com.agilebits.onepassword7",
         "com.bitwarden.desktop",
@@ -17,11 +18,11 @@ final class PasswordGuard {
 
     init() {
         expiryTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            self?.purgeExpired()
+            Task { @MainActor in self?.purgeExpired() }
         }
     }
 
-    func isPasswordManager(bundleID: String?) -> Bool {
+    nonisolated func isPasswordManager(bundleID: String?) -> Bool {
         guard let bundleID else { return false }
         return PasswordGuard.knownBundleIDs.contains(bundleID)
     }
