@@ -2,8 +2,8 @@
 import Foundation
 import GRDB
 
-class ClipboardStore {
-    static let maxItems = 1000
+final class ClipboardStore {
+    private static let maxItems = 1000
     private let dbQueue: DatabaseQueue
 
     init(inMemory: Bool = false) throws {
@@ -23,7 +23,7 @@ class ClipboardStore {
     private func migrate() throws {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1") { db in
-            try db.create(table: ClipboardItem.databaseTableName, ifNotExists: true) { t in
+            try db.create(table: ClipboardItem.databaseTableName) { t in
                 t.column("id", .text).primaryKey()
                 t.column("timestamp", .real).notNull().indexed()
                 t.column("contentType", .text).notNull()
@@ -62,9 +62,14 @@ class ClipboardStore {
     func search(_ query: String) throws -> [ClipboardItem] {
         guard !query.isEmpty else { return try fetchAll() }
         return try dbQueue.read { db in
-            let pattern = "%\(query)%"
+            let escaped = query
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "%",  with: "\\%")
+                .replacingOccurrences(of: "_",  with: "\\_")
+            let pattern = "%\(escaped)%"
             return try ClipboardItem
-                .filter(Column("previewText").like(pattern) || Column("filename").like(pattern))
+                .filter(Column("previewText").like(pattern, escape: "\\") ||
+                        Column("filename").like(pattern, escape: "\\"))
                 .order(Column("timestamp").desc)
                 .fetchAll(db)
         }
@@ -72,7 +77,7 @@ class ClipboardStore {
 
     func delete(_ item: ClipboardItem) throws {
         try dbQueue.write { db in
-            try item.delete(db)
+            _ = try item.delete(db)
         }
     }
 

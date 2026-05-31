@@ -73,6 +73,18 @@ final class ClipboardStoreTests: XCTestCase {
         XCTAssertEqual(results.count, 2)
     }
 
+    func testDeleteSingleItem() throws {
+        let store = try makeStore()
+        let item = makeItem(text: "to-delete")
+        let other = makeItem(text: "keep")
+        try store.save(item)
+        try store.save(other)
+        try store.delete(item)
+        let results = try store.fetchAll()
+        XCTAssertEqual(results.count, 1)
+        XCTAssertEqual(results[0].previewText, "keep")
+    }
+
     func testTrimsToMaxItems() throws {
         let store = try makeStore()
         for i in 0..<1005 {
@@ -86,6 +98,12 @@ final class ClipboardStoreTests: XCTestCase {
         }
         let count = try store.fetchAll().count
         XCTAssertEqual(count, 1000)
+        let retained = try store.fetchAll()
+        // item0 through item4 have the lowest timestamps — they must be gone
+        XCTAssertFalse(retained.contains { $0.previewText == "item0" })
+        XCTAssertFalse(retained.contains { $0.previewText == "item4" })
+        // item1004 has the highest timestamp — it must be retained
+        XCTAssertTrue(retained.contains  { $0.previewText == "item1004" })
     }
 
     func testDeleteAll() throws {
