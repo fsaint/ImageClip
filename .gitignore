@@ -3,7 +3,8 @@
 *.xcworkspace/xcuserdata/
 DerivedData/
 .build/
-build/
+*.xcarchive
+*.dmg
 *.ipa
 *.dSYM.zip
 
