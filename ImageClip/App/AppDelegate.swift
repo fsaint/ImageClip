@@ -65,7 +65,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, ClipboardMonitorDelegate {
 
     func clipboardDidChange(item: ClipboardItem, isEphemeral: Bool) {
         guard !isEphemeral else { return }
-        try? store.save(item)
+        if let existing = try? store.findByRawData(item.rawData) {
+            try? store.touch(existing)
+        } else {
+            try? store.save(item)
+        }
         NotificationCenter.default.post(name: .clipboardDidChange, object: nil)
         if onboardingManager.currentStep == .copyItem {
             onboardingManager.advance()

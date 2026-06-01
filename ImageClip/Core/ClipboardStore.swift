@@ -86,4 +86,18 @@ final class ClipboardStore {
             try ClipboardItem.deleteAll(db)
         }
     }
+
+    func findByRawData(_ data: Data) throws -> ClipboardItem? {
+        try dbQueue.read { db in
+            try ClipboardItem
+                .filter(Column("rawData") == data)
+                .fetchOne(db)
+        }
+    }
+
+    func touch(_ item: ClipboardItem) throws {
+        var updated = item
+        updated.timestamp = Date()
+        try dbQueue.write { db in try updated.update(db) }
+    }
 }
