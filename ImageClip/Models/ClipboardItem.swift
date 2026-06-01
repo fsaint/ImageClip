@@ -17,7 +17,7 @@ extension ContentType: DatabaseValueConvertible {
 
 struct ClipboardItem: Codable, Identifiable {
     let id: UUID
-    let timestamp: Date
+    var timestamp: Date
     let contentType: ContentType
     let rawData: Data
     let previewText: String?

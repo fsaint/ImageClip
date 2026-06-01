@@ -100,11 +100,25 @@ struct ClipboardPreviewView: View {
 
     private func dragProvider(for item: ClipboardItem) -> NSItemProvider {
         let provider = NSItemProvider()
+        // Convert to PNG regardless of source format (rawData may be TIFF).
+        let pngData: Data? = NSImage(data: item.rawData).flatMap { img in
+            img.tiffRepresentation
+                .flatMap { NSBitmapImageRep(data: $0) }
+                .flatMap { $0.representation(using: .png, properties: [:]) }
+        }
         provider.registerDataRepresentation(
             forTypeIdentifier: UTType.png.identifier,
             visibility: .all
         ) { completion in
-            completion(item.rawData, nil)
+            completion(pngData ?? item.rawData, nil)
+            return nil
+        }
+        // Also offer TIFF so Finder and other apps that prefer it can use it.
+        provider.registerDataRepresentation(
+            forTypeIdentifier: UTType.tiff.identifier,
+            visibility: .all
+        ) { completion in
+            completion(NSImage(data: item.rawData)?.tiffRepresentation ?? item.rawData, nil)
             return nil
         }
         return provider
