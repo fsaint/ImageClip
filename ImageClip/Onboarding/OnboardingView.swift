@@ -87,6 +87,16 @@ struct OnboardingView: View {
                     .multilineTextAlignment(.center)
             }
 
+            VStack(spacing: 2) {
+                Text("Bundle: \(Bundle.main.bundleIdentifier ?? "unknown")")
+                Text("Path: \(Bundle.main.bundlePath)")
+            }
+            .font(.system(size: 9, design: .monospaced))
+            .foregroundColor(.white.opacity(0.35))
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .truncationMode(.middle)
+
             Button("Open Accessibility Settings") {
                 let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
                 NSWorkspace.shared.open(url)
@@ -95,6 +105,13 @@ struct OnboardingView: View {
 
             Button("Recheck Now") {
                 accessibilityGranted = AXIsProcessTrusted()
+            }
+            .buttonStyle(.link)
+            .foregroundColor(.white.opacity(0.6))
+            .font(.system(size: 11))
+
+            Button("Reset Permissions & Relaunch") {
+                resetAccessibilityAndRelaunch()
             }
             .buttonStyle(.link)
             .foregroundColor(.white.opacity(0.6))
@@ -183,6 +200,23 @@ struct OnboardingView: View {
             }
             .buttonStyle(OnboardingButtonStyle())
         }
+    }
+
+    private func resetAccessibilityAndRelaunch() {
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.imageclip.app"
+
+        let reset = Process()
+        reset.launchPath = "/usr/bin/tccutil"
+        reset.arguments = ["reset", "Accessibility", bundleID]
+        try? reset.run()
+        reset.waitUntilExit()
+
+        let relaunch = Process()
+        relaunch.launchPath = "/usr/bin/open"
+        relaunch.arguments = ["-n", Bundle.main.bundlePath]
+        try? relaunch.run()
+
+        NSApp.terminate(nil)
     }
 
     private func startAccessibilityCheck() {

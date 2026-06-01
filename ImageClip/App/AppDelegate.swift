@@ -2,6 +2,7 @@
 import AppKit
 import SwiftUI
 import ServiceManagement
+import Combine
 
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate, ClipboardMonitorDelegate {
@@ -17,10 +18,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, ClipboardMonitorDelegate {
     // MARK: - Menu bar
     private var statusItem: NSStatusItem!
     private var onboardingWindow: NSWindow?
+    private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        print("[ImageClip] Launched from: \(Bundle.main.bundlePath)")
+        print("[ImageClip] Bundle ID: \(Bundle.main.bundleIdentifier ?? "nil")")
+        print("[ImageClip] AXIsProcessTrusted at launch: \(AXIsProcessTrusted())")
+
         do {
             store = try ClipboardStore()
         } catch {
@@ -60,8 +66,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, ClipboardMonitorDelegate {
     func clipboardDidChange(item: ClipboardItem, isEphemeral: Bool) {
         guard !isEphemeral else { return }
         try? store.save(item)
-        if clipboardPanel.isVisible {
-            NotificationCenter.default.post(name: .clipboardDidChange, object: nil)
+        NotificationCenter.default.post(name: .clipboardDidChange, object: nil)
+        if onboardingManager.currentStep == .copyItem {
+            onboardingManager.advance()
         }
     }
 
@@ -131,6 +138,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, ClipboardMonitorDelegate {
         alert.alertStyle = .warning
         if alert.runModal() == .alertFirstButtonReturn {
             try? store.deleteAll()
+            NotificationCenter.default.post(name: .clipboardDidChange, object: nil)
         }
     }
 
@@ -172,12 +180,23 @@ class AppDelegate: NSObject, NSApplicationDelegate, ClipboardMonitorDelegate {
         window.orderFrontRegardless()
         window.makeKeyAndOrderFront(nil)
         onboardingWindow = window
-        hotKeyManager.register()
+
+        // hotKeyManager.register() requires Accessibility, which isn't granted yet at this point.
+        // Re-register as soon as the user passes the accessibility step so the event tap succeeds.
+        onboardingManager.$currentStep
+            .filter { $0 == .pressHotkey1 }
+            .first()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.hotKeyManager.register() }
+            .store(in: &cancellables)
     }
 
     private func finishOnboarding() {
         onboardingWindow?.close()
         onboardingWindow = nil
+        // Re-register with a clean tap now that onboarding is done and accessibility is confirmed.
+        // The tap registered mid-onboarding often gets disabled by the system during UI transitions.
+        hotKeyManager.register()
     }
 
     private func showAccessibilityAlert() {

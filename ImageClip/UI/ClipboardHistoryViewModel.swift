@@ -10,11 +10,21 @@ class ClipboardHistoryViewModel: ObservableObject {
 
     private let store: ClipboardStore
     private let passwordGuard: PasswordGuard
+    private var observer: NSObjectProtocol?
 
     init(store: ClipboardStore, passwordGuard: PasswordGuard) {
         self.store = store
         self.passwordGuard = passwordGuard
         reload()
+        observer = NotificationCenter.default.addObserver(
+            forName: .clipboardDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in self?.reload() }
+    }
+
+    deinit {
+        if let observer { NotificationCenter.default.removeObserver(observer) }
     }
 
     func reload() {

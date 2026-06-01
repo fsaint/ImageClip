@@ -9,6 +9,7 @@ class HotKeyManager {
     // Returns true if the tap was created. Requires Accessibility permission.
     @discardableResult
     func register() -> Bool {
+        unregister()
         let mask = CGEventMask(1 << CGEventType.keyDown.rawValue)
         eventTap = CGEvent.tapCreate(
             tap: .cgSessionEventTap,
@@ -30,6 +31,10 @@ class HotKeyManager {
     }
 
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if let tap = eventTap { CGEvent.tapEnable(tap: tap, enable: true) }
+            return Unmanaged.passRetained(event)
+        }
         guard type == .keyDown else { return Unmanaged.passRetained(event) }
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
         let flags = event.flags
